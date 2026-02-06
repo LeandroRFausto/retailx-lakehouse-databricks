@@ -1,0 +1,280 @@
+# RetailX — Teste Técnico de Engenharia de Dados
+
+## 1. Objetivo
+
+Este projeto implementa um pipeline de dados no Databricks seguindo a arquitetura **Lakehouse (Bronze / Silver / Gold)**, com foco em:
+
+- ingestão e tratamento de dados  
+- modelagem analítica  
+- governança e boas práticas (LGPD, controle de acesso)  
+- disponibilização para BI  
+- prova de conceito (POC) de agente de IA para consultas em linguagem natural  
+
+O escopo foi mantido **estritamente alinhado ao solicitado no teste**.
+
+---
+
+## 2. Ambiente e Tecnologias
+
+- Databricks (Serverless)  
+- Unity Catalog  
+- Delta Lake  
+- PySpark  
+- Power BI  
+- OpenAI (via LangChain)  
+
+**Catalog:** `retailx`  
+**Schema:** `lakehouse`  
+
+**Storage (Volumes):**
+/Volumes/retailx/lakehouse/storage/
+landing/
+bronze/
+silver/
+gold/
+
+
+---
+
+## 3. Organização do Projeto
+
+Todo o pipeline foi implementado em **um único notebook end-to-end**, organizado por seções e subtítulos em Markdown, cobrindo todas as etapas do fluxo de dados.
+
+Essa abordagem foi adotada para:
+- facilitar a avaliação do teste  
+- evitar instabilidades do ambiente serverless  
+- permitir leitura sequencial do raciocínio técnico  
+
+Em um ambiente corporativo, este notebook seria naturalmente **modularizado por camada**.
+
+---
+
+## 4. Camada Bronze — Ingestão
+
+### 4.1 Upload
+- Arquivos CSV carregados para a pasta `landing`  
+- Dados tratados como **dados brutos (raw)**  
+
+### 4.2 Decisão técnica
+O arquivo `customers.csv` foi **descartado propositalmente** por ser uma cópia exata do transactions.csv.
+
+A entidade de clientes foi derivada posteriormente a partir das transações, garantindo maior confiabilidade.
+
+### 4.3 Tabelas Bronze
+- `bronze_transactions_raw`  
+- `bronze_transaction_items_raw`  
+- `bronze_denorm_raw`  
+
+Todas armazenadas em **Delta Lake** e registradas no **Unity Catalog**.
+
+---
+
+## 5. Camada Silver — Limpeza e Normalização
+
+Transformações aplicadas:
+- tipagem explícita de colunas  
+- normalização de campos textuais  
+- deduplicação por chaves de negócio  
+- separação entre fatos e dimensões  
+- criação de dimensão de datas  
+
+### Tabelas Silver
+- `transactions_silver`  
+- `transaction_items_silver`  
+- `products_silver`  
+- `customers_silver` (derivada)  
+- `dim_date`  
+
+---
+
+## 6. Camada Gold — Modelo Analítico
+
+### 6.1 Tabela Fato
+- **Tabela:** `fact_sales`  
+- **Grão:** 1 item por transação  
+- **Particionamento:** `year`, `month`  
+
+### 6.2 LGPD e Proteção de Dados
+O campo `customer_id` é tratado como dado pessoal sensível.
+
+Na camada Gold, o identificador do cliente é armazenado como:
+- **hash irreversível (SHA-256)**  
+
+Essa abordagem permite análises por cliente sem exposição de dados pessoais, seguindo boas práticas de LGPD.
+
+### 6.3 Tabelas Agregadas (Gold)
+- `sales_by_region`  
+- `sales_by_category`  
+- `sales_daily`  
+- `sales_by_customer`  
+
+---
+
+## 7. Otimização
+
+Foi executado:
+
+```sql
+OPTIMIZE retailx.lakehouse.fact_sales
+ZORDER BY (region, category, customer_id, product_id);
+```
+
+Como o dataset é pequeno, o Databricks pulou a otimização, comportamento esperado.
+
+## 8. Power BI
+Fonte de dados
+- Conexão direta com Databricks
+- Consumo exclusivo da camada Gold
+
+Tabelas utilizadas
+- sales_by_region
+- sales_by_category
+- sales_daily
+
+Visuais
+- Vendas por Região — Gráfico de Barras
+- Número de vendas - Gráfico de Rosca
+- Vendas por Categoria — Barras / Treemap
+- Evolução das Vendas — Gráfico de Linha
+
+Filtros
+- Região
+- Mês
+- Categoria
+
+## 9. Integração corporativa multi-cloud (Azure e GCP)
+Em um ambiente corporativo, é comum que dados operacionais e analíticos estejam distribuídos entre diferentes provedores de nuvem.
+
+A arquitetura proposta considera Azure como origem operacional e GCP como camada de consumo analítico, com o Databricks atuando como núcleo de processamento e governança.
+
+## 9.1 Integração com Azure
+### Azure Data Lake Storage Gen2 (ADLS)
+Utilizado como camada corporativa de Landing e Bronze.
+
+Funções principais:
+
+- Receber arquivos (CSV, Parquet, JSON)
+- Armazenar extrações de bancos relacionais
+- Garantir retenção e versionamento
+- Servir como ponto único de ingestão
+
+A ingestão no Databricks ocorre via Auto Loader, permitindo:
+
+- leitura incremental
+- schema evolution
+- processamento resiliente a falhas
+
+### Azure SQL Database
+Representa sistemas transacionais (OLTP).
+
+Formas de ingestão:
+
+- CDC / Change Tracking
+- Extrações incrementais
+- Cargas full apenas para inicialização
+
+Fluxo típico:
+
+1. Extração do Azure SQL
+2. Persistência no ADLS (Parquet/Delta)
+3. Ingestão no Databricks (Bronze)
+4. Transformação para Silver e Gold
+
+### Segurança no Azure:
+
+- Azure Entra ID
+- Service Principals / Managed Identities
+- ACLs no ADLS
+- Private Endpoints
+- (Opcional) Microsoft Purview
+
+## 9.2 Integração com GCP
+O GCP atua como camada de consumo analítico.
+
+### Google Cloud Storage (GCS)
+Utilizado como camada intermediária para publicação dos dados Gold.
+
+Funções:
+
+- Receber exports em Parquet
+- Staging para BigQuery
+- Compartilhamento entre projetos
+
+### BigQuery
+Utilizado como data warehouse analítico para:
+
+- BI
+- exploração ad-hoc
+- integração com outros produtos GCP
+
+A lógica pesada permanece no Databricks, evitando complexidade no BI.
+
+### Governança no GCP:
+
+- IAM
+- isolamento por projeto/dataset
+- (Opcional) Dataplex
+
+## 9.3 Papel do Databricks na arquitetura
+O Databricks atua como núcleo da arquitetura:
+
+- processamento distribuído
+- padronização Bronze / Silver / Gold
+- governança via Unity Catalog
+- lineage automático
+- aplicação de regras de qualidade
+
+Ele desacopla fontes (Azure) de consumidores (GCP).
+
+## 9.4 Diagrama da arquitetura proposta
+flowchart LR
+  subgraph Azure["Azure"]
+    SQL["Azure SQL Database\n(OLTP)"]
+    ADLS["ADLS Gen2\nLanding / Bronze"]
+  end
+
+  subgraph DBX["Databricks + Unity Catalog"]
+    BR["Bronze (Delta)"]
+    SI["Silver (Delta)"]
+    GO["Gold (Delta)"]
+  end
+
+  subgraph GCP["Google Cloud Platform"]
+    GCS["GCS"]
+    BQ["BigQuery"]
+  end
+
+  SQL --> ADLS
+  ADLS --> BR
+  BR --> SI
+  SI --> GO
+  GO --> GCS
+  GCS --> BQ
+
+## 10. POC de Agente de IA
+Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitindo consultas em linguagem natural sobre as tabelas Gold.
+
+### Fluxo
+1. Pergunta em linguagem natural
+2. Conversão para SQL via LLM
+3. Aplicação de guardrails (apenas SELECT, apenas Gold)
+4. Execução via spark.sql()
+5. Retorno do resultado
+
+### Segurança
+- Credenciais via Databricks Secret Scope
+- SQL sanitizado
+- Acesso restrito às tabelas Gold
+
+A POC foi executada com sucesso retornando resultados consistentes.
+
+## 11. Versionamento e Estrutura do Repositório (Git)
+O projeto foi versionado em repositório Git privado, com integração nativa do Databricks.
+
+retailx-lakehouse/
+├── notebooks/
+│   └── retailx_end_to_end.ipynb
+├── powerbi/
+│   └── retailx_dashboard.pbix
+├── README.md
+└── .gitignore
