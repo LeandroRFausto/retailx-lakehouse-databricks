@@ -49,113 +49,27 @@ Em um ambiente corporativo, este notebook seria naturalmente **modularizado por 
 
 ---
 
-## 4. Camada Bronze — Ingestão
+## 4. Versionamento e Estrutura do Repositório (Git)
 
-### 4.1 Upload
-- Arquivos CSV carregados para a pasta `landing`  
-- Dados tratados como **dados brutos (raw)**  
-
-### 4.2 Decisão técnica
-O arquivo `customers.csv` foi **descartado propositalmente** pois apresentava duplicidades e inconsistências.
-
-A entidade de clientes foi derivada posteriormente a partir das transações, garantindo maior confiabilidade.
-
-### 4.3 Tabelas Bronze
-- `bronze_transactions_raw`  
-- `bronze_transaction_items_raw`  
-- `bronze_denorm_raw`  
-
-Todas armazenadas em **Delta Lake** e registradas no **Unity Catalog**.
-
----
-
-## 5. Camada Silver — Limpeza e Normalização
-
-Transformações aplicadas:
-- tipagem explícita de colunas  
-- normalização de campos textuais  
-- deduplicação por chaves de negócio  
-- separação entre fatos e dimensões  
-- criação de dimensão de datas  
-
-### Tabelas Silver
-- `transactions_silver`  
-- `transaction_items_silver`  
-- `products_silver`  
-- `customers_silver` (derivada)  
-- `dim_date`  
-
----
-
-## 6. Camada Gold — Modelo Analítico
-
-### 6.1 Tabela Fato
-- **Tabela:** `fact_sales`  
-- **Grão:** 1 item por transação  
-- **Particionamento:** `year`, `month`  
-
-### 6.2 LGPD e Proteção de Dados
-O campo `customer_id` é tratado como dado pessoal sensível.
-
-Na camada Gold, o identificador do cliente é armazenado como:
-- **hash irreversível (SHA-256)**  
-
-Essa abordagem permite análises por cliente sem exposição de dados pessoais, seguindo boas práticas de LGPD.
-
-### 6.3 Tabelas Agregadas (Gold)
-- `sales_by_region`  
-- `sales_by_category`  
-- `sales_daily`  
-- `sales_by_customer`  
-
----
-
-## 7. Otimização
-
-Foi executado:
-
-```sql
-OPTIMIZE retailx.lakehouse.fact_sales
-ZORDER BY (region, category, customer_id, product_id);
+```text
+retailx-lakehouse/
+├── notebooks/
+│   └── retailx_end_to_end.ipynb
+├── powerbi/
+│   └── retailx_dashboard.pbix
+├── README.md
+└── .gitignore
 ```
+O projeto foi versionado em repositório Git privado, com integração nativa do Databricks.
 
-O comportamento observado é esperado e indica que o mecanismo do Delta Lake identificou que o custo de reescrever os dados não traria benefícios de performance, dado o volume minúsculo do seu dataset (apenas 342 KB em 1 arquivo).
+---
 
-"A execução do comando OPTIMIZE ZORDER BY em datasets com volume insignificante (ex: < 10 MB ou arquivo único) resulta em uma operação 'no-op' (sem alterações), conforme design do Delta Lake. O otimizador prioriza evitar Write Amplification quando o custo de reescrita supera o benefício de Data Skipping, visto que a leitura de arquivos únicos pequenos já é otimizada por padrão."
-
-Documentação Oficial (Databricks): 
-- "Se você tiver muitos arquivos pequenos... OPTIMIZE compacta-os. Se você não tem arquivos pequenos suficientes [ou apenas um], o OPTIMIZE não é necessário."
-
-Link: Databricks: https://docs.databricks.com/en/delta/optimize.html
-
-
-## 8. Power BI
-Fonte de dados
-- Conexão direta com Databricks
-- Consumo exclusivo da camada Gold
-
-Tabelas utilizadas
-- sales_by_region
-- sales_by_category
-- sales_daily
-
-Visuais
-- Vendas por Região — Gráfico de Barras
-- Número de vendas - Gráfico de Rosca
-- Vendas por Categoria — Barras / Treemap
-- Evolução das Vendas — Gráfico de Linha
-
-Filtros
-- Região
-- Mês
-- Categoria
-
-## 9. Integração corporativa multi-cloud (Azure e GCP)
+## 5. Integração corporativa multi-cloud (Azure e GCP)
 Em um ambiente corporativo, é comum que dados operacionais e analíticos estejam distribuídos entre diferentes provedores de nuvem.
 
 A arquitetura proposta considera Azure como origem operacional e GCP como camada de consumo analítico, com o Databricks atuando como núcleo de processamento e governança.
 
-## 9.1 Integração com Azure
+## 5.1 Integração com Azure
 ### Azure Data Lake Storage Gen2 (ADLS)
 Utilizado como camada corporativa de Landing e Bronze.
 
@@ -194,9 +108,8 @@ Fluxo típico:
 - Service Principals / Managed Identities
 - ACLs no ADLS
 - Private Endpoints
-- (Opcional) Microsoft Purview
 
-## 9.2 Integração com GCP
+## 5.2 Integração com GCP
 O GCP atua como camada de consumo analítico.
 
 ### Google Cloud Storage (GCS)
@@ -223,7 +136,7 @@ A lógica pesada permanece no Databricks, evitando complexidade no BI.
 - isolamento por projeto/dataset
 - (Opcional) Dataplex
 
-## 9.3 Papel do Databricks na arquitetura
+## 5.3 Papel do Databricks na arquitetura
 O Databricks atua como núcleo da arquitetura:
 
 - processamento distribuído
@@ -234,7 +147,7 @@ O Databricks atua como núcleo da arquitetura:
 
 Ele desacopla fontes (Azure) de consumidores (GCP).
 
-## 9.4 Diagrama da arquitetura proposta
+## 5.4 Diagrama da arquitetura proposta
 
 ```mermaid
 ---
@@ -267,7 +180,113 @@ flowchart LR
   GCS --> BQ
   ```
 
-## 10. POC de Agente de IA
+---
+
+## 6. Camada Bronze — Ingestão
+
+### 6.1 Upload
+- Arquivos CSV carregados para a pasta `landing`  
+- Dados tratados como **dados brutos (raw)**  
+
+### 6.2 Decisão técnica
+O arquivo `customers.csv` foi **descartado propositalmente** pois apresentava duplicidades e inconsistências.
+
+A entidade de clientes foi derivada posteriormente a partir das transações, garantindo maior confiabilidade.
+
+### 6.3 Tabelas Bronze
+- `bronze_transactions_raw`  
+- `bronze_transaction_items_raw`  
+- `bronze_denorm_raw`  
+
+Todas armazenadas em **Delta Lake** e registradas no **Unity Catalog**.
+
+---
+
+## 7. Camada Silver — Limpeza e Normalização
+
+Transformações aplicadas:
+- tipagem explícita de colunas  
+- normalização de campos textuais  
+- deduplicação por chaves de negócio  
+- separação entre fatos e dimensões  
+- criação de dimensão de datas  
+
+### Tabelas Silver
+- `transactions_silver`  
+- `transaction_items_silver`  
+- `products_silver`  
+- `customers_silver` (derivada)  
+- `dim_date`  
+
+---
+
+## 8. Camada Gold — Modelo Analítico
+
+### 8.1 Tabela Fato
+- **Tabela:** `fact_sales`  
+- **Grão:** 1 item por transação  
+- **Particionamento:** `year`, `month`  
+
+### 8.2 LGPD e Proteção de Dados
+O campo `customer_id` é tratado como dado pessoal sensível.
+
+Na camada Gold, o identificador do cliente é armazenado como:
+- **hash irreversível (SHA-256)**  
+
+Essa abordagem permite análises por cliente sem exposição de dados pessoais, seguindo boas práticas de LGPD.
+
+### 8.3 Tabelas Agregadas (Gold)
+- `sales_by_region`  
+- `sales_by_category`  
+- `sales_daily`  
+- `sales_by_customer`  
+
+---
+
+## 9. Otimização
+
+Foi executado:
+
+```sql
+OPTIMIZE retailx.lakehouse.fact_sales
+ZORDER BY (region, category, customer_id, product_id);
+```
+
+O comportamento observado é esperado e indica que o mecanismo do Delta Lake identificou que o custo de reescrever os dados não traria benefícios de performance, dado o volume minúsculo do seu dataset (apenas 342 KB em 1 arquivo).
+
+"A execução do comando OPTIMIZE ZORDER BY em datasets com volume insignificante (ex: < 10 MB ou arquivo único) resulta em uma operação 'no-op' (sem alterações), conforme design do Delta Lake. O otimizador prioriza evitar Write Amplification quando o custo de reescrita supera o benefício de Data Skipping, visto que a leitura de arquivos únicos pequenos já é otimizada por padrão."
+
+Documentação Oficial (Databricks): 
+- "Se você tiver muitos arquivos pequenos... OPTIMIZE compacta-os. Se você não tem arquivos pequenos suficientes [ou apenas um], o OPTIMIZE não é necessário."
+
+Link: Databricks: https://docs.databricks.com/en/delta/optimize.html
+
+---
+
+## 10. Power BI
+Fonte de dados
+- Conexão direta com Databricks
+- Consumo exclusivo da camada Gold
+
+Tabelas utilizadas
+- sales_by_region
+- sales_by_category
+- sales_daily
+
+Visuais
+- Vendas por Região — Gráfico de Barras
+- Número de vendas - Gráfico de Rosca
+- Vendas por Categoria — Barras / Treemap
+- Evolução das Vendas — Gráfico de Linha
+
+Filtros
+- Região
+- Mês
+- Categoria
+
+---
+
+## 11. POC de Agente de IA
 Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitindo consultas em linguagem natural sobre as tabelas Gold.
 
 ### Fluxo
@@ -277,6 +296,10 @@ Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitin
 4. Execução via spark.sql()
 5. Retorno do resultado
 
+Exemplo de consulta:
+<p align="center"> <img src="docs/agente_IA.png" alt="POC" width="900"/> </p>
+<br/>
+
 ### Segurança
 - Credenciais via Databricks Secret Scope
 - SQL sanitizado
@@ -284,15 +307,4 @@ Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitin
 
 A POC foi executada com sucesso retornando resultados consistentes.
 
-## 11. Versionamento e Estrutura do Repositório (Git)
 
-```text
-retailx-lakehouse/
-├── notebooks/
-│   └── retailx_end_to_end.ipynb
-├── powerbi/
-│   └── retailx_dashboard.pbix
-├── README.md
-└── .gitignore
-```
-O projeto foi versionado em repositório Git privado, com integração nativa do Databricks.
