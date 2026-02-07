@@ -297,7 +297,7 @@ Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitin
 5. Retorno do resultado
 
 Exemplo de consulta:
-<p align="center"> <img src="docs/agente_IA.png" alt="POC" width="900"/> </p>
+<p align="center"> <img src="retailx-lakehouse/docs/agente_IA.png" alt="POC" width="900"/> </p>
 <br/>
 
 ### Segurança
