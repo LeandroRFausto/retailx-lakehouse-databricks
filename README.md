@@ -53,12 +53,15 @@ Em um ambiente corporativo, este notebook seria naturalmente **modularizado por 
 
 ```text
 retailx-lakehouse/
+├── docs/
+│   └── agente_IA.png
 ├── notebooks/
 │   └── retailx_end_to_end.ipynb
 ├── powerbi/
 │   └── retailx_dashboard.pbix
 ├── README.md
 └── .gitignore
+
 ```
 O projeto foi versionado em repositório Git privado, com integração nativa do Databricks.
 
@@ -109,7 +112,18 @@ Fluxo típico:
 - ACLs no ADLS
 - Private Endpoints
 
-## 5.2 Integração com GCP
+## 5.2 Papel do Databricks na arquitetura
+O Databricks atua como núcleo da arquitetura:
+
+- processamento distribuído
+- padronização Bronze / Silver / Gold
+- governança via Unity Catalog
+- lineage automático
+- aplicação de regras de qualidade
+
+Ele desacopla fontes (Azure) de consumidores (GCP).
+
+## 5.3 Integração com GCP
 O GCP atua como camada de consumo analítico.
 
 ### Google Cloud Storage (GCS)
@@ -136,16 +150,7 @@ A lógica pesada permanece no Databricks, evitando complexidade no BI.
 - isolamento por projeto/dataset
 - (Opcional) Dataplex
 
-## 5.3 Papel do Databricks na arquitetura
-O Databricks atua como núcleo da arquitetura:
 
-- processamento distribuído
-- padronização Bronze / Silver / Gold
-- governança via Unity Catalog
-- lineage automático
-- aplicação de regras de qualidade
-
-Ele desacopla fontes (Azure) de consumidores (GCP).
 
 ## 5.4 Diagrama da arquitetura proposta
 
