@@ -56,7 +56,7 @@ Em um ambiente corporativo, este notebook seria naturalmente **modularizado por 
 - Dados tratados como **dados brutos (raw)**  
 
 ### 4.2 Decisão técnica
-O arquivo `customers.csv` foi **descartado propositalmente** por ser uma cópia exata do transactions.csv.
+O arquivo `customers.csv` foi **descartado propositalmente** pois apresentava duplicidades e inconsistências.
 
 A entidade de clientes foi derivada posteriormente a partir das transações, garantindo maior confiabilidade.
 
@@ -119,7 +119,15 @@ OPTIMIZE retailx.lakehouse.fact_sales
 ZORDER BY (region, category, customer_id, product_id);
 ```
 
-Como o dataset é pequeno, o Databricks pulou a otimização, comportamento esperado.
+O comportamento observado é esperado e indica que o mecanismo do Delta Lake identificou que o custo de reescrever os dados não traria benefícios de performance, dado o volume minúsculo do seu dataset (apenas 342 KB em 1 arquivo).
+
+"A execução do comando OPTIMIZE ZORDER BY em datasets com volume insignificante (ex: < 10 MB ou arquivo único) resulta em uma operação 'no-op' (sem alterações), conforme design do Delta Lake. O otimizador prioriza evitar Write Amplification quando o custo de reescrita supera o benefício de Data Skipping, visto que a leitura de arquivos únicos pequenos já é otimizada por padrão."
+
+Documentação Oficial (Databricks): 
+- "Se você tiver muitos arquivos pequenos... OPTIMIZE compacta-os. Se você não tem arquivos pequenos suficientes [ou apenas um], o OPTIMIZE não é necessário."
+
+Link: Databricks: https://docs.databricks.com/en/delta/optimize.html
+
 
 ## 8. Power BI
 Fonte de dados
@@ -227,6 +235,13 @@ O Databricks atua como núcleo da arquitetura:
 Ele desacopla fontes (Azure) de consumidores (GCP).
 
 ## 9.4 Diagrama da arquitetura proposta
+
+```mermaid
+---
+config:
+  look: classic
+  layout: fixed
+---
 flowchart LR
   subgraph Azure["Azure"]
     SQL["Azure SQL Database\n(OLTP)"]
@@ -250,6 +265,7 @@ flowchart LR
   SI --> GO
   GO --> GCS
   GCS --> BQ
+  ```
 
 ## 10. POC de Agente de IA
 Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitindo consultas em linguagem natural sobre as tabelas Gold.
@@ -269,8 +285,8 @@ Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitin
 A POC foi executada com sucesso retornando resultados consistentes.
 
 ## 11. Versionamento e Estrutura do Repositório (Git)
-O projeto foi versionado em repositório Git privado, com integração nativa do Databricks.
 
+```text
 retailx-lakehouse/
 ├── notebooks/
 │   └── retailx_end_to_end.ipynb
@@ -278,3 +294,5 @@ retailx-lakehouse/
 │   └── retailx_dashboard.pbix
 ├── README.md
 └── .gitignore
+```
+O projeto foi versionado em repositório Git privado, com integração nativa do Databricks.
