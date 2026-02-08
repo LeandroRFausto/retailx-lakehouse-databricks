@@ -113,8 +113,10 @@ Fluxo típico:
 - Private Endpoints
 
 ## 5.2 Papel do Databricks na arquitetura
-O Databricks atua como núcleo da arquitetura:
+O Databricks atua como núcleo de processamento e orquestração (via Databricks Workflows):
 
+- gatilhos baseados em eventos (File Arrival) para ingestão contínua do Azure.
+- ependências de tarefas para carga no GCP.
 - processamento distribuído
 - padronização Bronze / Silver / Gold
 - governança via Unity Catalog
@@ -204,6 +206,14 @@ A entidade de clientes foi derivada posteriormente a partir das transações, ga
 - `bronze_denorm_raw`  
 
 Todas armazenadas em **Delta Lake** e registradas no **Unity Catalog**.
+
+### 6.4 Validação de Qualidade de Dados (Data Quality)
+Para garantir a integridade do pipeline antes do consumo, foram implementadas validações automatizadas (`dq_basic`) cobrindo as seguintes dimensões:
+
+- **Volumetria:** Monitoramento da contagem total de registros (`count`) para detecção de anomalias na ingestão.
+- **Unicidade (Uniqueness):** Verificação de chaves primárias (`transaction_id`) para garantir zero duplicidades.
+- **Completude (Completeness):** Varredura de colunas críticas para quantificar valores nulos (`NULL`).
+- **Consistência de Grão:** Validação da cardinalidade após *joins* (ex: tabela desnormalizada) para assegurar que o relacionamento 1:N entre transações e itens não gerou explosão de dados incorreta.
 
 ---
 
