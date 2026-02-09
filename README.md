@@ -116,7 +116,7 @@ Fluxo típico:
 O Databricks atua como núcleo de processamento e orquestração (via Databricks Workflows):
 
 - gatilhos baseados em eventos (File Arrival) para ingestão contínua do Azure.
-- ependências de tarefas para carga no GCP.
+- dependências de tarefas para carga no GCP.
 - processamento distribuído
 - padronização Bronze / Silver / Gold
 - governança via Unity Catalog
@@ -390,7 +390,12 @@ Filtros
 
 ---
 
-## 11. POC de Agente de IA
+## 11. Governança (Unity Catalog)
+
+Demonstração de controle de acesso via GRANT
+No ambiente do teste, permissões foram aplicadas no nível de tabela (nível suportado).
+
+## 12. POC de Agente de IA
 Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitindo consultas em linguagem natural sobre as tabelas Gold.
 
 ### Fluxo
