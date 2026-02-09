@@ -269,7 +269,7 @@ Tabela fato central do modelo analítico, representando vendas no nível de item
 Granularidade:  
 - 1 linha por item vendido em uma transação
 
-Principais campos:
+Campos:
 
 | Campo           | Tipo       | Descrição |
 |-----------------|------------|-----------|
@@ -290,60 +290,24 @@ Observações:
 
 ---
 
-### Tabela: sales_by_region
+### Tabela: sales_aggregated
 
-Descrição:  
-Tabela agregada para análise de vendas por região.
+Descrição:
+Tabela agregada consolidada para análise multidimensional de vendas, permitindo cruzamento entre tempo, região e categoria.
 
-Granularidade:  
-- 1 linha por região
+Granularidade:
+- 1 linha por dia, região e categoria.
 
-Principais campos:
-
-| Campo        | Tipo     | Descrição |
-|--------------|----------|-----------|
-| region       | STRING   | Região da venda |
-| total_sales  | DECIMAL  | Valor total de vendas na região |
-| num_orders   | INT      | Número total de transações |
-| total_items  | INT      | Quantidade total de itens vendidos |
-
----
-
-### Tabela: sales_by_category
-
-Descrição:  
-Tabela agregada para análise de vendas por categoria de produto.
-
-Granularidade:  
-- 1 linha por categoria
-
-Principais campos:
+Campos:
 
 | Campo        | Tipo     | Descrição |
 |--------------|----------|-----------|
-| category     | STRING   | Categoria do produto |
-| total_sales  | DECIMAL  | Valor total de vendas da categoria |
-| num_orders   | INT      | Número total de transações |
-| total_items  | INT      | Quantidade total de itens vendidos |
-
----
-
-### Tabela: sales_daily
-
-Descrição:  
-Tabela agregada para análise temporal das vendas.
-
-Granularidade:  
-- 1 linha por dia
-
-Principais campos:
-
-| Campo           | Tipo     | Descrição |
-|-----------------|----------|-----------|
-| transaction_date| DATE     | Data da venda |
-| total_sales     | DECIMAL  | Valor total de vendas no dia |
-| num_orders      | INT      | Número de transações |
-| total_items     | INT      | Quantidade de itens vendidos |
+| transaction_date       | DATE   | Data da venda |
+| region  | STRING  | Região da venda |
+| category   | STRING      | Categoria do produto |
+| total_sales  | DECIMAL      | Valor total de vendas |
+| num_orders       | INT   | Número de transações distintas |
+| total_items  | INT  | Quantidade total de itens vendidos |
 
 ---
 
