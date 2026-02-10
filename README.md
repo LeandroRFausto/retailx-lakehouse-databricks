@@ -250,11 +250,10 @@ Na camada Gold, o identificador do cliente é armazenado como:
 
 Essa abordagem permite análises por cliente sem exposição de dados pessoais, seguindo boas práticas de LGPD.
 
-### 8.3 Tabelas Agregadas (Gold)
-- `sales_by_region`  
-- `sales_by_category`  
-- `sales_daily`  
-- `sales_by_customer`  
+### 8.3 Tabela Agregada (Gold)
+- `sales_aggregated`   
+
+Usada para fins de otimização no dashboard a partir da fact_sales.
 
 ## 8.4 Dicionário de Dados — Camada Gold
 
