@@ -1,4 +1,4 @@
-# RetailX — Teste Técnico de Engenharia de Dados
+# RetailX — Arquitetura Lakehouse End-to-End (Databricks & Multi-Cloud)
 
 ## 1. Objetivo
 
@@ -10,7 +10,7 @@ Este projeto implementa um pipeline de dados no Databricks seguindo a arquitetur
 - disponibilização para BI  
 - prova de conceito (POC) de agente de IA para consultas em linguagem natural  
 
-O escopo foi mantido **estritamente alinhado ao solicitado no teste**.
+O projeto demonstra um fluxo completo de engenharia de dados ponta a ponta, desde a ingestão de dados brutos até o consumo em BI e consultas em linguagem natural com IA generativa.
 
 ---
 
@@ -41,7 +41,7 @@ gold/
 Todo o pipeline foi implementado em **um único notebook end-to-end**, organizado por seções e subtítulos em Markdown, cobrindo todas as etapas do fluxo de dados.
 
 Essa abordagem foi adotada para:
-- facilitar a avaliação do teste  
+- facilitar a leitura e reprodução do fluxo completo  
 - evitar instabilidades do ambiente serverless  
 - permitir leitura sequencial do raciocínio técnico  
 
@@ -56,14 +56,14 @@ retailx-lakehouse/
 ├── docs/
 │   └── agente_IA.png
 ├── notebooks/
-│   └── retailx_end_to_end.ipynb
+│   └── lakehouse_pipeline_end_to_end.ipynb
 ├── powerbi/
 │   └── retailx_dashboard.pbix
 ├── README.md
 └── .gitignore
 
 ```
-O projeto foi versionado em repositório Git privado, com integração nativa do Databricks.
+O projeto é versionado em repositório Git com integração nativa ao Databricks.
 
 ---
 
@@ -356,7 +356,7 @@ Filtros
 ## 11. Governança (Unity Catalog)
 
 Demonstração de controle de acesso via GRANT
-No ambiente do teste, permissões foram aplicadas no nível de tabela (nível suportado).
+Neste ambiente, as permissões foram aplicadas no nível de tabela (nível suportado).
 
 ## 12. POC de Agente de IA
 Foi implementada uma POC de agente de IA utilizando LangChain + OpenAI, permitindo consultas em linguagem natural sobre as tabelas Gold.
